@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>存貨神算王：財報估計與保險理賠模擬戰</title>
+<style>
+:root {
+  --ink: #1E293B;
+  --cream: #FFFDF5;
+  --cream2: #FFF5D6;
+  --orange: #FF7A00;
+  --orange-bg: #FFF0E0;
+  --teal: #00A896;
+  --teal-bg: #D9F7F3;
+  --yellow: #FFD166;
+  --coral: #EF476F;
+  --coral-bg: #FFE4EC;
+  --blue: #2563EB;
+  --blue-bg: #E0ECFF;
+  --violet: #7C3AED;
+  --violet-bg: #F3E8FF;
+  --slate: #475569;
+  --white: #FFFFFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+  background-color: var(--cream);
+  background-image: radial-gradient(#E8DEC4 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+  color: var(--ink);
+  line-height: 1.55;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+/* 卡通企業卡片與立體按鈕 */
+.card {
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--ink);
+  padding: 16px;
+}
+.btn {
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 8px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-sm { padding: 5px 10px; font-size: 12.5px; min-height: 34px; border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
+.btn-yellow { background: var(--yellow); }
+.btn-teal { background: var(--teal); color: #fff; }
+.btn-coral { background: var(--coral); color: #fff; }
+.btn-orange { background: var(--orange); color: #fff; }
+.btn-blue { background: var(--blue); color: #fff; }
+.btn-violet { background: var(--violet); color: #fff; }
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--cream2);
+}
+.badge-teal { background: var(--teal-bg); color: #0F766E; }
+.badge-coral { background: var(--coral-bg); color: #BE123C; }
+.badge-orange { background: var(--orange-bg); color: #C2410C; }
+.badge-blue { background: var(--blue-bg); color: #1D4ED8; }
+
+/* 頂部常駐 HUD */
+.hud {
+  background: var(--white);
+  border-bottom: 3px solid var(--ink);
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding: 8px 12px;
+}
+.hud-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.brand-logo {
+  width: 40px; height: 40px; background: var(--yellow);
+  border: 3px solid var(--ink); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.hud-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill {
+  background: var(--cream2); border: 2.5px solid var(--ink);
+  border-radius: 10px; padding: 3px 9px; font-size: 12.5px; font-weight: 900;
+}
+
+/* 遊戲內重新開始確認條（取代 window.confirm） */
+.confirm-bar {
+  max-width: 1100px; margin: 10px auto 0; padding: 10px 14px;
+  background: var(--coral-bg); border: 3px solid var(--coral); border-radius: 14px;
+  display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+.confirm-bar.show { display: flex; }
+
+/* 主容器與算算店長對話條 */
+.main { max-width: 1100px; margin: 0 auto; padding: 14px 12px 36px; }
+.mascot-bar {
+  background: var(--cream2); border: 3px solid var(--ink); border-radius: 16px;
+  padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 10px;
+}
+.mascot-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+
+/* 任務地圖 SVG */
+.map-wrap {
+  background: linear-gradient(180deg, #DFF4FB 0%, #EAF9D9 54%, #D3F0BA 100%);
+  border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink);
+  overflow: hidden; margin-bottom: 14px;
+}
+.map-svg { width: 100%; height: auto; display: block; }
+@keyframes cloudFloat { 0%,100% { transform: translateX(0); } 50% { transform: translateX(20px); } }
+.cloud-anim { animation: cloudFloat 7s ease-in-out infinite; }
+.map-node { cursor: pointer; }
+.map-node:hover { filter: brightness(1.06); }
+#map-mascot { transition: transform 0.4s ease-out; }
+
+/* 關卡卡片清單 */
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+.stage-mini {
+  background: var(--white); border: 3px solid var(--ink); border-radius: 15px;
+  box-shadow: 0 4px 0 var(--ink); padding: 12px; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: transform 0.1s ease;
+}
+.stage-mini:hover { transform: translateY(-2px); }
+
+/* 情境資料卡與火場理賠試算表 */
+.scenario-box {
+  background: var(--blue-bg); border: 3px solid var(--ink); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px;
+}
+.scenario-fire { background: linear-gradient(135deg, #FFE4EC, #FFF0E0); }
+.data-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px; margin-top: 8px;
+}
+.data-chip {
+  background: var(--white); border: 2px solid var(--ink); border-radius: 9px;
+  padding: 5px 8px; font-size: 12.5px; font-weight: 800;
+}
+.ledger-box {
+  background: var(--white); border: 3px solid var(--ink); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 4px 0 var(--ink);
+}
+.ledger-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 8px; border-bottom: 1.5px dashed #CBD5E1; font-size: 13px; font-weight: 800;
+}
+.ledger-row:last-child { border-bottom: none; }
+.ledger-val { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.ledger-done { background: var(--teal-bg); border-radius: 8px; color: #0F766E; }
+
+/* 作答區與互動動畫 */
+.q-box { position: relative; }
+.opt-btn {
+  width: 100%; text-align: left; padding: 11px 13px; margin-bottom: 8px;
+  border: 3px solid var(--ink); border-radius: 13px; background: var(--white);
+  font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink); color: var(--ink); display: flex; gap: 8px; align-items: flex-start;
+}
+.opt-btn:hover:not(:disabled) { background: var(--cream2); }
+.opt-btn.opt-ok { background: var(--teal-bg); border-color: #0F766E; }
+.opt-btn.opt-err { background: var(--coral-bg); border-color: var(--coral); }
+
+@keyframes cardBounce { 0%,100% { transform: scale(1); } 45% { transform: scale(1.015); } }
+@keyframes cardShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.anim-bounce { animation: cardBounce 0.3s ease; }
+.anim-shake { animation: cardShake 0.3s ease; }
+.stamp-badge {
+  position: absolute; top: 8px; right: 10px; z-index: 10; pointer-events: none;
+  font-size: 14px; font-weight: 900; padding: 3px 10px;
+  border: 3px double #0F766E; color: #0F766E; background: rgba(255,255,255,0.94);
+  border-radius: 10px; transform: rotate(-7deg);
+}
+
+/* 進度條與表格 */
+.meter-track {
+  flex: 1; min-width: 140px; height: 16px; background: #E2E8F0;
+  border: 2.5px solid var(--ink); border-radius: 9px; overflow: hidden;
+}
+.meter-fill { height: 100%; transition: width 0.3s ease; }
+.inp {
+  width: 100%; font-family: inherit; font-size: 14px; font-weight: 700;
+  padding: 8px 10px; border: 2.5px solid var(--ink); border-radius: 10px;
+  background: var(--cream); color: var(--ink); margin-top: 5px;
+}
+.tbl-wrap { overflow-x: auto; border: 2.5px solid var(--ink); border-radius: 12px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl th, .tbl td { border: 1.5px solid #CBD5E1; padding: 6px 8px; text-align: left; }
+.tbl th { background: #F1F5F9; font-weight: 900; }
+.csv-box {
+  width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+  padding: 10px; border: 2.5px solid var(--ink); border-radius: 12px;
+  background: #F8FAFC; color: var(--ink); margin-top: 8px;
+}
+
+/* 彈窗 (max-height: 85vh 適配 Google Sites iframe) */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(30,41,59,0.72); z-index: 120;
+  display: none; align-items: center; justify-content: center; padding: 12px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--white); border: 3.5px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 8px 0 var(--ink); width: 100%; max-width: 860px; max-height: 85vh;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-sm { max-width: 440px; }
+.modal-hd {
+  background: var(--yellow); border-bottom: 3px solid var(--ink);
+  padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.modal-bd { padding: 14px 16px; overflow-y: auto; flex: 1; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.atlas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.atlas-card { border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px; background: var(--cream); font-size: 12.5px; }
+
+/* Toast 輕量提示 */
+#toast {
+  position: fixed; bottom: 14px; right: 14px; z-index: 200;
+  background: var(--ink); color: #fff; border: 3px solid var(--yellow);
+  border-radius: 12px; padding: 9px 14px; font-size: 13px; font-weight: 800;
+  display: none; max-width: calc(100vw - 28px);
+}
+</style>
+</head>
+<body>
+
+<!-- 頂部 HUD -->
+<header class="hud">
+  <div class="hud-inner">
+    <div class="brand" data-action="go-view" data-view="map" title="回到神算百貨園區地圖">
+      <div class="brand-logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.4">
+          <path d="M3 10L12 3l9 7v11H3V10z" fill="#FF7A00"/>
+          <rect x="8" y="13" width="8" height="8" fill="#FFD166"/>
+          <line x1="12" y1="13" x2="12" y2="21"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-weight:900;font-size:15px;">🏆 存貨神算王</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+          <span id="hud-user" style="font-size:11.5px;font-weight:800;color:var(--slate);cursor:pointer;" data-action="open-login">👤 尚未報到</span>
+          <span id="hud-store" class="badge badge-teal">💾 本機自動存檔</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-pills">
+      <div class="pill">🏆 <span id="hud-score">0</span>/100</div>
+      <div class="pill" style="background:var(--teal-bg);">🎯 首次 <span id="hud-acc">0</span>%</div>
+      <div class="pill" style="background:var(--blue-bg);">⏱️ <span id="hud-time">00:00</span></div>
+      <button type="button" class="btn btn-sm btn-yellow" data-action="go-view" data-view="map">🗺️ 地圖</button>
+      <button type="button" class="btn btn-sm btn-blue" data-action="open-dash">📊 儀表板</button>
+      <button type="button" class="btn btn-sm btn-teal" data-action="open-atlas">📘 公式圖鑑</button>
+      <button type="button" class="btn btn-sm btn-coral" data-action="show-reset">🔄 重新開始</button>
+    </div>
+  </div>
+
+  <!-- 遊戲內重新開始確認條（禁用 window.confirm） -->
+  <div id="confirm-reset" class="confirm-bar">
+    <span style="font-weight:900;font-size:13.5px;color:#BE123C;">⚠️ 確定要清除所有作答進度、分數與計時，並重新洗牌題目選項嗎？</span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-sm" data-action="hide-reset">取消</button>
+      <button type="button" class="btn btn-sm btn-coral" data-action="do-reset">確定清空重來</button>
+    </div>
+  </div>
+</header>
+
+<!-- 主遊戲容器 -->
+<main id="app" class="main"></main>
+
+<!-- 學生報到彈窗 -->
+<div id="modal-login" class="modal-bg">
+  <div class="modal modal-sm">
+    <div class="modal-hd">
+      <strong style="font-size:15.5px;">🪪 中級會計學・學員報到</strong>
+      <button type="button" class="btn btn-sm btn-blue" data-action="fill-test">⚡ 快速填入測試資料</button>
+    </div>
+    <div class="modal-bd">
+      <p style="font-size:13px;color:var(--slate);margin-bottom:10px;font-weight:700;">歡迎挑戰《存貨神算王》！請填寫資料開始 100 分評量（共 19 題），結算後可一鍵複製或下載 CSV 成績單。</p>
+      <label style="font-size:12.5px;font-weight:900;" for="in-sid">學號</label>
+      <input id="in-sid" class="inp" type="text" placeholder="例：B11204008">
+      <label style="font-size:12.5px;font-weight:900;display:block;margin-top:8px;" for="in-name">姓名</label>
+      <input id="in-name" class="inp" type="text" placeholder="例：林小華">
+      <label style="font-size:12.5px;font-weight:900;display:block;margin-top:8px;" for="in-cls">班級</label>
+      <input id="in-cls" class="inp" type="text" placeholder="例：會計二甲">
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-sm btn-teal" data-action="save-login">✅ 進入神算百貨園區</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 儀表板彈窗 -->
+<div id="modal-dash" class="modal-bg" data-backdrop="modal-dash">
+  <div class="modal">
+    <div class="modal-hd">
+      <strong style="font-size:16px;">📊 存貨神算王・即時學習與兩大情境掌握度儀表板</strong>
+      <button type="button" class="btn btn-sm btn-coral" data-action="close-modal" data-modal="modal-dash">✕ 關閉</button>
+    </div>
+    <div id="dash-body" class="modal-bd"></div>
+  </div>
+</div>
+
+<!-- 公式圖鑑彈窗 -->
+<div id="modal-atlas" class="modal-bg" data-backdrop="modal-atlas">
+  <div class="modal">
+    <div class="modal-hd">
+      <strong style="font-size:16px;">📘 期末存貨估計・核心公式與陷阱圖鑑</strong>
+      <button type="button" class="btn btn-sm btn-coral" data-action="close-modal" data-modal="modal-atlas">✕ 關閉</button>
+    </div>
+    <div class="modal-bd">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        <button type="button" class="btn btn-sm" id="af-all" data-action="atlas-cat" data-cat="all">全部公式</button>
+        <button type="button" class="btn btn-sm" id="af-gp" data-action="atlas-cat" data-cat="gp">1. 毛利率法與陷阱</button>
+        <button type="button" class="btn btn-sm" id="af-rt" data-action="atlas-cat" data-cat="rt">2. 傳統零售價法 LCM</button>
+        <button type="button" class="btn btn-sm" id="af-fr" data-action="atlas-cat" data-cat="fr">3. 火災損失與理賠</button>
+      </div>
+      <div id="atlas-list" class="atlas-grid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ================= 1. 安全儲存層 safeStore（嚴格沙盒防呆） ================= */
+  var STORE_KEY = 'inventory_master_king_v1';
+  var TOTAL_QS = 19;
+
+  var safeStore = (function() {
+    var mem = {};
+    var sandbox = false;
+    try {
+      var ls = window.localStorage;
+      ls.setItem('__inv_ping__', '1');
+      ls.removeItem('__inv_ping__');
+    } catch (e) {
+      sandbox = true;
+    }
+    return {
+      isSandbox: sandbox,
+      get: function(k) {
+        if (!this.isSandbox) {
+          try {
+            return window.localStorage.getItem(k);
+          } catch (e) {
+            this.isSandbox = true;
+          }
+        }
+        return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+      },
+      set: function(k, v) {
+        mem[k] = String(v);
+        if (!this.isSandbox) {
+          try {
+            window.localStorage.setItem(k, String(v));
+          } catch (e) {
+            this.isSandbox = true;
+          }
+        }
+      },
+      del: function(k) {
+        delete mem[k];
+        if (!this.isSandbox) {
+          try {
+            window.localStorage.removeItem(k);
+          } catch (e) {
+            this.isSandbox = true;
+          }
+        }
+      }
+    };
+  })();
+
+  /* ================= 2. 公式與陷阱圖鑑資料庫 ================= */
+  var ATLAS_DATA = [
+    { c:'gp', tag:'毛利率法', t:'可售商品總成本', f:'期初存貨 + 進貨 + 進貨運費 − 進貨退回及折讓 − 進貨折扣', d:'代表本期所有可供出售的商品總成本池。' },
+    { c:'gp', tag:'毛利率法陷阱', t:'估計用銷貨淨額（不扣銷貨折扣）', f:'銷貨總額 − 銷貨退回及折讓', d:'銷貨折扣屬現金折扣（財務收支），並未減少商品實際流出量，估計銷貨成本時不可扣除。' },
+    { c:'gp', tag:'毛利率法', t:'成本加成率 → 銷貨毛利率', f:'銷貨毛利率 = 成本加成率 ÷ (1 + 成本加成率)', d:'例：成本加成 25% → 25% ÷ 1.25 = 20% 銷貨毛利率（銷貨成本率 80%）。' },
+    { c:'gp', tag:'毛利率法', t:'估計期末存貨', f:'可售商品總成本 − (估計用銷貨淨額 × 銷貨成本率)', d:'適用於期中報告快速編表，但編製年度財報仍須實地盤點。' },
+    { c:'rt', tag:'傳統零售價法 LCM', t:'成本率（孰低法核心）', f:'可售商品成本 ÷ (期初零售價 + 進貨零售價 + 淨加價)', d:'計算成本率分母時「計入淨加價、排除淨減價」，使成本率較低以符合穩健原則。' },
+    { c:'rt', tag:'傳統零售價法 LCM', t:'期末存貨零售價與成本', f:'期末零售價 = 分母 − 淨減價 − 銷貨淨額；期末成本 = 期末零售價 × 成本率', d:'計算期末存貨零售價時，必須將淨減價與銷貨淨額一併扣除。' },
+    { c:'fr', tag:'火災損失計算', t:'步驟 1～2：火場實際存貨成本', f:'帳面估計期末存貨 − FOB 起運點交貨在途進貨', d:'FOB 起運點在途進貨已計入進貨但不在火場未受損，須先扣除。' },
+    { c:'fr', tag:'火災損失計算', t:'步驟 3：未損壞存貨售價轉成本', f:'未損壞存貨成本 = 未損壞存貨標價(零售價) × (1 − 毛利率)', d:'火場搶救出之未損壞商品若以售價標示，須乘以成本率還原為成本後扣除。' },
+    { c:'fr', tag:'火災損失與理賠', t:'步驟 4～5：實際火災損失與保險理賠', f:'實際損失 = 火場存貨成本 − 未損壞成本 − 燒毀殘值；理賠款 = 實際損失 × 理賠成數', d:'分錄：借：應收保險理賠款、火災損失(淨額) ／ 貸：存貨(實際損失)。' }
+  ];
+
+  /* ================= 3. 19 題評量題庫 (100分：20 + 25 + 25 + 30) ================= */
+  var STAGES = {
+    s1: {
+      id: 's1', name: '算盤訓練營', full: '關卡 1：算盤訓練營 — 觀念暖身與公式組裝', max: 20, firstPts: 5, retryPts: 3,
+      scenario: null,
+      qs: [
+        {
+          id: 'Q1-1',
+          q: '關於企業採用「期末存貨估計法」的適用時機，下列敘述何者正確？',
+          opts: [
+            { id: 'a', t: '僅適用於年度財務報表，期中報告必須全面停業實地盤點。' },
+            { id: 'b', t: '適用於正常期中報告（兼顧時效與成本效益），以及發生火災、失竊等意外無法實地盤點時。' },
+            { id: 'c', t: '只要企業導入電腦記帳，年度財報即可永久以毛利率法取代實地盤點。' },
+            { id: 'd', t: '僅適用於百貨零售業，一般買賣業不得使用任何存貨估計方法。' }
+          ],
+          ok: 'b',
+          exp: '估計法主要用於兩大情境：(1) 正常編製期中報告以節省盤點成本與時間；(2) 發生火災或失竊無法實地盤點以估算損失。年度財報仍須實地盤點。'
+        },
+        {
+          id: 'Q1-2',
+          q: '若神算百貨商品定價採「成本加成 25%」，換算為「銷貨毛利率」應為多少？',
+          opts: [
+            { id: 'a', t: '25%' },
+            { id: 'b', t: '33.3%' },
+            { id: 'c', t: '20%（公式：25% ÷ (1 + 25%)）' },
+            { id: 'd', t: '15%' }
+          ],
+          ok: 'c',
+          exp: '成本加成率換算銷貨毛利率的公式為：成本加成率 ÷ (1 + 成本加成率) = 25% ÷ 125% = 20%。'
+        },
+        {
+          id: 'Q1-3',
+          q: '採用「傳統零售價法（成本與淨變現價值孰低 LCM）」計算成本率分母時，應如何處理淨加價與淨減價？',
+          opts: [
+            { id: 'a', t: '同時計入淨加價與淨減價。' },
+            { id: 'b', t: '排除淨加價，計入淨減價。' },
+            { id: 'c', t: '淨加價與淨減價兩者皆排除。' },
+            { id: 'd', t: '計入淨加價，排除淨減價。' }
+          ],
+          ok: 'd',
+          exp: '傳統零售價法（LCM）計算成本率分母時「計入淨加價、排除淨減價」，使分母較大、成本率較低，以符合穩健原則。'
+        },
+        {
+          id: 'Q1-4',
+          q: '倉庫發生火災無法盤點，計算實際「存貨火災損失」時，帳面估計期末存貨應扣除下列哪些項目？',
+          opts: [
+            { id: 'a', t: 'FOB 起運點交貨在途進貨、搶救出的未損壞存貨成本，以及燒毀存貨之殘值。' },
+            { id: 'b', t: '僅扣除燒毀存貨的估計殘值即可，其餘不調整。' },
+            { id: 'c', t: '扣除本期所有進貨運費與銷貨折扣。' },
+            { id: 'd', t: '無須扣除任何項目，直接以帳面估計期末存貨全額向保險公司理賠。' }
+          ],
+          ok: 'a',
+          exp: '不在火場的 FOB 起運點在途進貨、搶救出的未損壞存貨（須換算為成本）以及燒毀存貨的殘值皆未遭受損失，必須自估計存貨中扣除。'
+        }
+      ]
+    },
+    s2: {
+      id: 's2', name: '期中財報塔', full: '關卡 2：期中財報塔 — 情境一・毛利率法期中報告', max: 25, firstPts: 5, retryPts: 3,
+      scenario: {
+        title: '📋 情境 1A：「神算百貨」Q1 正常期中報告（毛利率法）',
+        fire: false,
+        items: [
+          '期初存貨：$200,000',
+          '本期進貨：$850,000',
+          '進貨退回：$30,000',
+          '進貨運費：$20,000',
+          '銷貨總額：$1,050,000',
+          '銷貨退回：$50,000',
+          '銷貨折扣：$20,000',
+          '定價政策：成本加成 25%'
+        ]
+      },
+      qs: [
+        {
+          id: 'Q2-1',
+          q: '請計算神算百貨 Q1 之「可售商品總成本」？',
+          opts: [
+            { id: 'a', t: '$1,020,000' },
+            { id: 'b', t: '$1,040,000' },
+            { id: 'c', t: '$1,070,000' },
+            { id: 'd', t: '$1,000,000' }
+          ],
+          ok: 'b',
+          exp: '可售商品總成本 = 期初存貨 $200,000 + 本期進貨 $850,000 − 進貨退回 $30,000 + 進貨運費 $20,000 = $1,040,000。'
+        },
+        {
+          id: 'Q2-2',
+          q: '計算估計銷貨成本時，應使用的「銷貨淨額」為多少？（請注意銷貨折扣的處理！）',
+          opts: [
+            { id: 'a', t: '$980,000' },
+            { id: 'b', t: '$1,050,000' },
+            { id: 'c', t: '$1,000,000（不扣除銷貨折扣 $20,000）' },
+            { id: 'd', t: '$1,030,000' }
+          ],
+          ok: 'c',
+          exp: '銷貨折扣屬現金折扣，並未減少商品實際流出量，故不可扣除。估計用銷貨淨額 = $1,050,000 − $50,000 = $1,000,000。'
+        },
+        {
+          id: 'Q2-3',
+          q: '公司採「成本加成 25%」定價，換算後的「銷貨毛利率」應為多少？',
+          opts: [
+            { id: 'a', t: '25%' },
+            { id: 'b', t: '30%' },
+            { id: 'c', t: '75%' },
+            { id: 'd', t: '20%' }
+          ],
+          ok: 'd',
+          exp: '銷貨毛利率 = 25% ÷ (1 + 25%) = 20%，因此銷貨成本率 = 1 − 20% = 80%。'
+        },
+        {
+          id: 'Q2-4',
+          q: '請計算神算百貨 Q1 之「估計銷貨成本」？',
+          opts: [
+            { id: 'a', t: '$800,000' },
+            { id: 'b', t: '$750,000' },
+            { id: 'c', t: '$784,000' },
+            { id: 'd', t: '$840,000' }
+          ],
+          ok: 'a',
+          exp: '估計銷貨成本 = 估計用銷貨淨額 $1,000,000 × (1 − 20%) = $800,000。'
+        },
+        {
+          id: 'Q2-5',
+          q: '請計算 Q1 期中報告應列報之「估計期末存貨」？',
+          opts: [
+            { id: 'a', t: '$290,000' },
+            { id: 'b', t: '$240,000' },
+            { id: 'c', t: '$256,000' },
+            { id: 'd', t: '$200,000' }
+          ],
+          ok: 'b',
+          exp: '估計期末存貨 = 可售商品總成本 $1,040,000 − 估計銷貨成本 $800,000 = $240,000。'
+        }
+      ]
+    },
+    s3: {
+      id: 's3', name: '百貨估價屋', full: '關卡 3：百貨估價屋 — 情境一・傳統零售價法 (LCM)', max: 25, firstPts: 5, retryPts: 3,
+      scenario: {
+        title: '🏬 情境 1B：「神算百貨」Q2 正常期中報告（傳統零售價法 LCM）',
+        fire: false,
+        items: [
+          '期初存貨：成本 $120,000 ／ 零售價 $200,000',
+          '本期進貨淨額：成本 $480,000 ／ 零售價 $740,000',
+          '淨加價：$60,000',
+          '淨減價：$40,000',
+          '本期銷貨淨額：$760,000'
+        ]
+      },
+      qs: [
+        {
+          id: 'Q3-1',
+          q: '請計算神算百貨 Q2 之「可售商品成本」？',
+          opts: [
+            { id: 'a', t: '$480,000' },
+            { id: 'b', t: '$600,000' },
+            { id: 'c', t: '$660,000' },
+            { id: 'd', t: '$560,000' }
+          ],
+          ok: 'b',
+          exp: '可售商品成本 = 期初存貨成本 $120,000 + 本期進貨淨額成本 $480,000 = $600,000。'
+        },
+        {
+          id: 'Q3-2',
+          q: '請計算傳統零售價法（LCM）用以求算成本率之「可售商品零售價（分母）」？',
+          opts: [
+            { id: 'a', t: '$940,000' },
+            { id: 'b', t: '$960,000' },
+            { id: 'c', t: '$1,000,000（含淨加價、不含淨減價）' },
+            { id: 'd', t: '$900,000' }
+          ],
+          ok: 'c',
+          exp: '傳統零售價法成本率分母 = 期初零售價 $200,000 + 進貨零售價 $740,000 + 淨加價 $60,000 = $1,000,000（不含淨減價）。'
+        },
+        {
+          id: 'Q3-3',
+          q: '請計算本季傳統零售價法之「成本率」？',
+          opts: [
+            { id: 'a', t: '62.5%' },
+            { id: 'b', t: '63.8%' },
+            { id: 'c', t: '55.0%' },
+            { id: 'd', t: '60.0%' }
+          ],
+          ok: 'd',
+          exp: '傳統零售價法成本率 = 可售商品成本 $600,000 ÷ 可售商品零售價 $1,000,000 = 60.0%。'
+        },
+        {
+          id: 'Q3-4',
+          q: '請計算 Q2「期末存貨零售價」（須扣除淨減價與銷貨淨額）？',
+          opts: [
+            { id: 'a', t: '$200,000' },
+            { id: 'b', t: '$240,000' },
+            { id: 'c', t: '$180,000' },
+            { id: 'd', t: '$260,000' }
+          ],
+          ok: 'a',
+          exp: '期末存貨零售價 = $1,000,000 − 淨減價 $40,000 − 銷貨淨額 $760,000 = $200,000。'
+        },
+        {
+          id: 'Q3-5',
+          q: '請計算 Q2 期中報告應列報之「估計期末存貨成本（LCM）」？',
+          opts: [
+            { id: 'a', t: '$144,000' },
+            { id: 'b', t: '$120,000' },
+            { id: 'c', t: '$125,000' },
+            { id: 'd', t: '$108,000' }
+          ],
+          ok: 'b',
+          exp: '估計期末存貨成本（LCM）= 期末存貨零售價 $200,000 × 成本率 60% = $120,000。'
+        }
+      ]
+    },
+    s4: {
+      id: 's4', name: '8/15 火場理賠急診室', full: '關卡 4：8/15 火場理賠急診室 — 情境二・火災存貨損失與保險理賠', max: 30, firstPts: 6, retryPts: 3,
+      scenario: {
+        title: '🔥 情境二：「神算百貨」8/15 倉庫火災無法盤點・保險理賠核算',
+        fire: true,
+        items: [
+          '1/1 期初存貨：$300,000',
+          '1/1～8/15 進貨淨額：$1,200,000（可售總成本 $1,500,000）',
+          '1/1～8/15 銷貨淨額：$1,500,000',
+          '平均毛利率：30%（銷貨成本率 70%）',
+          '(a) FOB 起運點在途進貨：$50,000（已入帳未運抵火場）',
+          '(b) 火場搶救出「未損壞存貨」標價(零售價)：$100,000',
+          '(c) 燒毀存貨估計殘值（NRV）：$30,000',
+          '(d) 保險公司依約按實際存貨損失理賠 80%'
+        ]
+      },
+      qs: [
+        {
+          id: 'Q4-1',
+          q: '請計算 8/15 火災當日「帳面應有之估計存貨」總額？',
+          opts: [
+            { id: 'a', t: '$500,000' },
+            { id: 'b', t: '$450,000' },
+            { id: 'c', t: '$400,000' },
+            { id: 'd', t: '$1,050,000' }
+          ],
+          ok: 'b',
+          exp: '可售總成本 = $300,000 + $1,200,000 = $1,500,000；估計銷貨成本 = $1,500,000 × (1 − 30%) = $1,050,000；帳面估計存貨 = $1,500,000 − $1,050,000 = $450,000。'
+        },
+        {
+          id: 'Q4-2',
+          q: '扣除已計入進貨但未運抵火場的「FOB 起運點在途進貨 $50,000」後，實際位於火場之存貨成本為多少？',
+          opts: [
+            { id: 'a', t: '$500,000' },
+            { id: 'b', t: '$415,000' },
+            { id: 'c', t: '$400,000' },
+            { id: 'd', t: '$350,000' }
+          ],
+          ok: 'c',
+          exp: 'FOB 起運點交貨在途進貨尚未運抵倉庫，未遭火災損毀，須自帳面估計存貨中扣除：$450,000 − $50,000 = $400,000。'
+        },
+        {
+          id: 'Q4-3',
+          q: '火場搶救出之「未損壞存貨」標價（零售價）為 $100,000，換算為「成本」應為多少？',
+          opts: [
+            { id: 'a', t: '$100,000' },
+            { id: 'b', t: '$30,000' },
+            { id: 'c', t: '$80,000' },
+            { id: 'd', t: '$70,000（$100,000 × 成本率 70%）' }
+          ],
+          ok: 'd',
+          exp: '未損壞存貨之 $100,000 為零售標價，須乘以銷貨成本率 (1 − 30% = 70%) 還原為成本 $70,000。'
+        },
+        {
+          id: 'Q4-4',
+          q: '扣除未損壞存貨成本 ($70,000) 與燒毀存貨殘值 ($30,000) 後，請計算實際「火災存貨損失」金額？',
+          opts: [
+            { id: 'a', t: '$300,000' },
+            { id: 'b', t: '$270,000' },
+            { id: 'c', t: '$330,000' },
+            { id: 'd', t: '$350,000' }
+          ],
+          ok: 'a',
+          exp: '實際火災存貨損失 = 火場存貨成本 $400,000 − 未損壞存貨成本 $70,000 − 燒毀存貨殘值 $30,000 = $300,000。'
+        },
+        {
+          id: 'Q4-5',
+          q: '保險公司依約按實際存貨損失理賠 80%，請計算可申請之「保險理賠金額」與正確會計處理？',
+          opts: [
+            { id: 'a', t: '理賠款 $300,000，無須認列任何火災損失。' },
+            { id: 'b', t: '理賠款 $240,000（認列應收理賠款 $240,000，實際火災淨損失 $60,000）。' },
+            { id: 'c', t: '理賠款 $240,000，認列營業外收入 $240,000。' },
+            { id: 'd', t: '理賠款 $320,000，沖減存貨 $400,000。' }
+          ],
+          ok: 'b',
+          exp: '保險理賠款 = $300,000 × 80% = $240,000。分錄：借：應收保險理賠款 $240,000、借：火災損失 $60,000 ／ 貸：存貨 $300,000。'
+        }
+      ]
+    }
+  };
+
+  /* ================= 4. 狀態管理與 Fisher-Yates 洗牌 ================= */
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  function makeFreshState() {
+    var shuf = {};
+    ['s1', 's2', 's3', 's4'].forEach(function(sk) {
+      STAGES[sk].qs.forEach(function(q) {
+        shuf[q.id] = shuffle(q.opts.map(function(o) { return o.id; }));
+      });
+    });
+    return {
+      view: 'map',
+      mascotPos: 0,
+      user: { id: '', name: '', cls: '', ok: false },
+      sec: 0,
+      doneAt: '',
+      errors: 0,
+      units: {},
+      logs: [],
+      shuf: shuf,
+      qIdx: { s1: 0, s2: 0, s3: 0, s4: 0 },
+      lastFb: null
+    };
+  }
+
+  var state = makeFreshState();
+  var atlasCat = 'all';
+
+  function saveState() {
+    try { safeStore.set(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      var raw = safeStore.get(STORE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.shuf) {
+          state = Object.assign(makeFreshState(), parsed);
+        }
+      }
+    } catch (e) {
+      state = makeFreshState();
+    }
+  }
+
+  function getU(qid) {
+    if (!state.units[qid]) {
+      state.units[qid] = { att: false, first: false, ok: false, pts: 0, errCnt: 0 };
+    }
+    return state.units[qid];
+  }
+
+  function stageScore(sk) {
+    return STAGES[sk].qs.reduce(function(sum, q) { return sum + (getU(q.id).pts || 0); }, 0);
+  }
+  function stageSolved(sk) {
+    return STAGES[sk].qs.filter(function(q) { return getU(q.id).ok; }).length;
+  }
+  function totalScore() {
+    return stageScore('s1') + stageScore('s2') + stageScore('s3') + stageScore('s4');
+  }
+  function totalSolved() {
+    return stageSolved('s1') + stageSolved('s2') + stageSolved('s3') + stageSolved('s4');
+  }
+  function firstAcc() {
+    var c = 0;
+    Object.keys(state.units).forEach(function(k) { if (state.units[k].first) c++; });
+    return Math.round((c / TOTAL_QS) * 100);
+  }
+  function fmtSec(s) {
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function checkAllDone() {
+    if (totalSolved() === TOTAL_QS && !state.doneAt) {
+      state.doneAt = new Date().toLocaleString('zh-TW', { hour12: false });
+    }
+  }
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ================= 5. 原創 SVG 吉祥物「算算店長」 ================= */
+  function mascotSVG(mood, size) {
+    var s = size || 50;
+    var mouth = mood === 'happy'
+      ? '<path d="M22 36 Q30 44 38 36" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>'
+      : (mood === 'surprised'
+        ? '<circle cx="30" cy="38" r="4.5" fill="#EF476F" stroke="#1E293B" stroke-width="2"/>'
+        : '<line x1="24" y1="38" x2="36" y2="38" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>');
+    var hat = mood === 'surprised'
+      ? '<path d="M12 20 Q30 4 48 20 Z" fill="#EF476F" stroke="#1E293B" stroke-width="2.5"/><rect x="26" y="10" width="8" height="6" rx="2" fill="#FFD166" stroke="#1E293B" stroke-width="1.8"/>'
+      : '<path d="M14 19 L30 9 L46 19 Z" fill="#FF7A00" stroke="#1E293B" stroke-width="2.5"/><rect x="12" y="18" width="36" height="5" rx="2" fill="#FFD166" stroke="#1E293B" stroke-width="2"/>';
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 60 60" style="flex-shrink:0;">' +
+      hat +
+      '<circle cx="30" cy="33" r="16" fill="#FFE5C2" stroke="#1E293B" stroke-width="2.6"/>' +
+      '<circle cx="24" cy="30" r="2.4" fill="#1E293B"/><circle cx="36" cy="30" r="2.4" fill="#1E293B"/>' +
+      '<circle cx="19" cy="34" r="2.5" fill="#FF9EBB" opacity="0.7"/><circle cx="41" cy="34" r="2.5" fill="#FF9EBB" opacity="0.7"/>' +
+      mouth +
+    '</svg>';
+  }
+
+  /* ================= 6. Toast、HUD 與彈窗控制 ================= */
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.style.display = 'none'; }, 2800);
+  }
+
+  function updateHUD() {
+    var u = state.user;
+    document.getElementById('hud-user').textContent = u.ok
+      ? ('👤 ' + u.name + ' (' + u.id + ')')
+      : '👤 尚未報到（點擊編輯）';
+    var sb = document.getElementById('hud-store');
+    if (safeStore.isSandbox) {
+      sb.textContent = '☁️ 沙盒暫存模式';
+      sb.className = 'badge badge-coral';
+    } else {
+      sb.textContent = '💾 本機自動存檔';
+      sb.className = 'badge badge-teal';
+    }
+    document.getElementById('hud-score').textContent = totalScore();
+    document.getElementById('hud-acc').textContent = firstAcc();
+    document.getElementById('hud-time').textContent = fmtSec(state.sec);
+  }
+
+  function openModal(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  }
+  function closeModal(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+
+  function openLogin() {
+    document.getElementById('in-sid').value = state.user.id || '';
+    document.getElementById('in-name').value = state.user.name || '';
+    document.getElementById('in-cls').value = state.user.cls || '';
+    openModal('modal-login');
+  }
+
+  function goView(v) {
+    state.view = v;
+    state.lastFb = null;
+    saveState();
+    render();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  function travelTo(nodeIdx, targetView) {
+    state.mascotPos = nodeIdx;
+    var coords = [[95, 185], [275, 115], [465, 195], [665, 115], [835, 185]];
+    var m = document.getElementById('map-mascot');
+    if (m && coords[nodeIdx]) {
+      m.setAttribute('transform', 'translate(' + (coords[nodeIdx][0] - 24) + ',' + (coords[nodeIdx][1] - 58) + ')');
+      setTimeout(function() { goView(targetView); }, 350);
+    } else {
+      goView(targetView);
+    }
+  }
+
+  /* ================= 7. 儀表板與公式圖鑑渲染 ================= */
+  function openDash() {
+    var s1 = stageScore('s1'), s2 = stageScore('s2'), s3 = stageScore('s3'), s4 = stageScore('s4');
+    var tot = totalScore();
+    var interimPct = Math.round(((s2 + s3) / 50) * 100);
+    var firePct = Math.round((s4 / 30) * 100);
+    var circ = 2 * Math.PI * 42;
+    var dashOff = circ * (1 - tot / 100);
+    var bars = [
+      { l: '1. 算盤訓練營（觀念）', v: s1, m: 20, c: '#FFD166' },
+      { l: '2. 期中財報塔（毛利率法）', v: s2, m: 25, c: '#FF7A00' },
+      { l: '3. 百貨估價屋（零售價法）', v: s3, m: 25, c: '#00A896' },
+      { l: '4. 8/15 火場理賠急診室', v: s4, m: 30, c: '#EF476F' }
+    ];
+
+    document.getElementById('dash-body').innerHTML =
+      '<div class="dash-grid">' +
+        '<div class="card" style="text-align:center;">' +
+          '<strong style="font-size:14px;">🎯 總分進度環與即時評量指標</strong>' +
+          '<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0;flex-wrap:wrap;">' +
+            '<svg width="112" height="112" viewBox="0 0 110 110">' +
+              '<circle cx="55" cy="55" r="42" fill="none" stroke="#E2E8F0" stroke-width="11"/>' +
+              '<circle cx="55" cy="55" r="42" fill="none" stroke="#00A896" stroke-width="11" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dashOff.toFixed(1) + '" transform="rotate(-90 55 55)" stroke-linecap="round"/>' +
+              '<text x="55" y="53" text-anchor="middle" font-size="22" font-weight="900" fill="#1E293B">' + tot + '</text>' +
+              '<text x="55" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">/ 100分</text>' +
+            '</svg>' +
+            '<div style="text-align:left;font-size:13px;font-weight:800;display:flex;flex-direction:column;gap:6px;">' +
+              '<span class="pill" style="background:var(--teal-bg);">🎯 首次答對率：' + firstAcc() + '%</span>' +
+              '<span class="pill" style="background:var(--coral-bg);">⚠️ 累計錯誤：' + state.errors + ' 次</span>' +
+              '<span class="pill" style="background:var(--blue-bg);">⏱️ 作答耗時：' + fmtSec(state.sec) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="text-align:left;margin-top:8px;padding-top:8px;border-top:2px dashed var(--ink);">' +
+            '<strong style="font-size:13px;">⚖️ 兩大核心情境掌握度比較</strong>' +
+            '<div style="margin-top:6px;font-size:12.5px;font-weight:800;">📘 情境一：正常期中報告估計 — ' + interimPct + '%</div>' +
+            '<div class="meter-track" style="margin:4px 0 8px;"><div class="meter-fill" style="width:' + interimPct + '%;background:#2563EB;"></div></div>' +
+            '<div style="font-size:12.5px;font-weight:800;">🔥 情境二：8/15 火場意外與理賠 — ' + firePct + '%</div>' +
+            '<div class="meter-track" style="margin-top:4px;"><div class="meter-fill" style="width:' + firePct + '%;background:#EF476F;"></div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<strong style="font-size:14px;display:block;margin-bottom:10px;">📊 四大關卡得分橫條圖</strong>' +
+          bars.map(function(b) {
+            return '<div style="margin-bottom:11px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:3px;">' +
+                '<span>' + b.l + '</span><span>' + b.v + ' / ' + b.m + ' 分</span>' +
+              '</div>' +
+              '<div class="meter-track"><div class="meter-fill" style="width:' + Math.round((b.v / b.m) * 100) + '%;background:' + b.c + ';"></div></div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    openModal('modal-dash');
+  }
+
+  function renderAtlas() {
+    ['all', 'gp', 'rt', 'fr'].forEach(function(k) {
+      var btn = document.getElementById('af-' + k);
+      if (btn) btn.className = 'btn btn-sm ' + (k === atlasCat ? 'btn-yellow' : '');
+    });
+    var list = ATLAS_DATA.filter(function(x) { return atlasCat === 'all' || x.c === atlasCat; });
+    document.getElementById('atlas-list').innerHTML = list.map(function(x) {
+      return '<div class="atlas-card">' +
+        '<span class="badge badge-blue">' + escHtml(x.tag) + '</span>' +
+        '<div style="font-weight:900;font-size:14px;margin:4px 0;">' + escHtml(x.t) + '</div>' +
+        '<div style="background:#fff;border:2px dashed var(--ink);border-radius:8px;padding:5px 7px;font-weight:900;color:#1D4ED8;margin-bottom:5px;">' + escHtml(x.f) + '</div>' +
+        '<div style="color:var(--slate);font-weight:700;">' + escHtml(x.d) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ================= 8. 主畫面與任務地圖渲染 ================= */
+  function render() {
+    updateHUD();
+    var app = document.getElementById('app');
+    if (state.view === 'map') app.innerHTML = renderMap();
+    else if (STAGES[state.view]) app.innerHTML = renderStage(state.view);
+    else if (state.view === 's5') app.innerHTML = renderS5();
+  }
+
+  function renderMap() {
+    var coords = [[95, 185], [275, 115], [465, 195], [665, 115], [835, 185]];
+    var mp = coords[state.mascotPos] || coords[0];
+    var nodes = [
+      { idx:0, v:'s1', x:95,  y:185, col:'#FFD166', icon:'🧮', title:'1.算盤訓練營', sub:'觀念與公式 (20分)', pts:stageScore('s1'), max:20, ok:stageSolved('s1'), tot:4 },
+      { idx:1, v:'s2', x:275, y:115, col:'#FF7A00', icon:'📈', title:'2.期中財報塔', sub:'毛利率法 (25分)', pts:stageScore('s2'), max:25, ok:stageSolved('s2'), tot:5 },
+      { idx:2, v:'s3', x:465, y:195, col:'#00A896', icon:'🏬', title:'3.百貨估價屋', sub:'傳統零售價法 (25分)', pts:stageScore('s3'), max:25, ok:stageSolved('s3'), tot:5 },
+      { idx:3, v:'s4', x:665, y:115, col:'#EF476F', icon:'🔥', title:'4.8/15火場急診', sub:'災害與理賠 (30分)', pts:stageScore('s4'), max:30, ok:stageSolved('s4'), tot:5 },
+      { idx:4, v:'s5', x:835, y:185, col:'#7C3AED', icon:'🏆', title:'5.董事會結算廳', sub:'成績單與CSV匯出', pts:totalScore(), max:100, ok:totalSolved(), tot:19 }
+    ];
+
+    return '' +
+      '<div class="mascot-bar">' +
+        '<div class="mascot-left">' +
+          mascotSVG('happy', 50) +
+          '<div><strong>👨‍🏫 算算店長：</strong>歡迎來到神算百貨園區！點擊地圖建築，依序挑戰「正常期中報告」與「8/15 火場理賠」，滿分 100 分！</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-sm btn-violet" data-action="go-view" data-view="s5">🏆 董事會結算廳</button>' +
+      '</div>' +
+      '<div class="map-wrap">' +
+        '<svg class="map-svg" viewBox="0 0 930 270">' +
+          '<g class="cloud-anim" opacity="0.92">' +
+            '<ellipse cx="140" cy="40" rx="34" ry="15" fill="#fff"/><ellipse cx="165" cy="36" rx="22" ry="13" fill="#fff"/>' +
+            '<ellipse cx="520" cy="36" rx="38" ry="15" fill="#fff"/><ellipse cx="550" cy="32" rx="24" ry="13" fill="#fff"/>' +
+            '<ellipse cx="790" cy="44" rx="30" ry="13" fill="#fff"/>' +
+          '</g>' +
+          '<path d="M 95 185 Q 185 115 275 115 T 465 195 T 665 115 T 835 185" fill="none" stroke="#FFFDF5" stroke-width="18" stroke-linecap="round"/>' +
+          '<path d="M 95 185 Q 185 115 275 115 T 465 195 T 665 115 T 835 185" fill="none" stroke="#1E293B" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>' +
+          nodes.map(function(n) {
+            return '<g class="map-node" data-action="travel" data-idx="' + n.idx + '" data-view="' + n.v + '">' +
+              '<rect x="' + (n.x - 42) + '" y="' + (n.y - 26) + '" width="84" height="46" rx="11" fill="' + n.col + '" stroke="#1E293B" stroke-width="3"/>' +
+              '<polygon points="' + (n.x - 48) + ',' + (n.y - 24) + ' ' + n.x + ',' + (n.y - 52) + ' ' + (n.x + 48) + ',' + (n.y - 24) + '" fill="#FFFDF5" stroke="#1E293B" stroke-width="3"/>' +
+              '<text x="' + n.x + '" y="' + (n.y + 5) + '" text-anchor="middle" font-size="22">' + n.icon + '</text>' +
+              '<rect x="' + (n.x - 58) + '" y="' + (n.y + 26) + '" width="116" height="22" rx="8" fill="#fff" stroke="#1E293B" stroke-width="2.2"/>' +
+              '<text x="' + n.x + '" y="' + (n.y + 41) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + n.title + '</text>' +
+              '<rect x="' + (n.x - 32) + '" y="' + (n.y - 68) + '" width="64" height="18" rx="9" fill="' + (n.ok === n.tot ? '#00A896' : '#FFF5D6') + '" stroke="#1E293B" stroke-width="2"/>' +
+              '<text x="' + n.x + '" y="' + (n.y - 55) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="' + (n.ok === n.tot ? '#fff' : '#1E293B') + '">' + n.pts + '/' + n.max + '分</text>' +
+            '</g>';
+          }).join('') +
+          '<g id="map-mascot" transform="translate(' + (mp[0] - 24) + ',' + (mp[1] - 58) + ')">' +
+            '<circle cx="24" cy="24" r="18" fill="#FFD166" stroke="#1E293B" stroke-width="3"/>' +
+            '<text x="24" y="30" text-anchor="middle" font-size="18">👨‍🏫</text>' +
+          '</g>' +
+        '</svg>' +
+      '</div>' +
+      '<div class="stage-grid">' +
+        nodes.map(function(n) {
+          return '<div class="stage-mini" data-action="go-view" data-view="' + n.v + '">' +
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                '<span style="font-size:22px;">' + n.icon + '</span>' +
+                '<span class="badge ' + (n.ok === n.tot ? 'badge-teal' : '') + '">' + (n.ok === n.tot ? '★ 通關' : n.ok + '/' + n.tot + '題') + '</span>' +
+              '</div>' +
+              '<div style="font-weight:900;font-size:14.5px;">' + n.title + '</div>' +
+              '<div style="font-size:12px;color:var(--slate);font-weight:700;margin-bottom:8px;">' + n.sub + '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;border-top:2px dashed var(--ink);padding-top:6px;">' +
+              '<strong style="font-size:13px;">' + n.pts + ' / ' + n.max + ' 分</strong>' +
+              '<span class="btn btn-sm btn-yellow">進入 ➔</span>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+  }
+
+  /* ================= 9. 關卡 1~4 作答引擎與火場動態理賠試算表 ================= */
+  function renderFireLedger() {
+    var rows = [
+      { qid: 'Q4-1', label: '1. 火災當日帳面應有估計存貨', val: '$450,000' },
+      { qid: 'Q4-2', label: '2. 減：FOB 起運點在途進貨 ($50,000) → 火場存貨成本', val: '$400,000' },
+      { qid: 'Q4-3', label: '3. 減：未損壞存貨換算成本 ($100,000 × 70%)', val: '($70,000)' },
+      { qid: 'Q4-4', label: '4. 減：燒毀殘值 ($30,000) → 實際火災存貨損失', val: '$300,000' },
+      { qid: 'Q4-5', label: '5. 保險理賠申請金額 (80%) ／ 火災淨損失 (20%)', val: '$240,000 ／ $60,000' }
+    ];
+    return '<div class="ledger-box">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
+        '<strong style="font-size:14px;">🧾 8/15 火場理賠動態試算表（隨作答即時解鎖）</strong>' +
+        '<span class="badge badge-coral">已核定 ' + stageSolved('s4') + ' / 5 步</span>' +
+      '</div>' +
+      rows.map(function(r) {
+        var done = getU(r.qid).ok;
+        return '<div class="ledger-row ' + (done ? 'ledger-done' : '') + '">' +
+          '<span>' + r.label + '</span>' +
+          '<span class="ledger-val">' + (done ? '✅ ' + r.val : '🔒 待核算') + '</span>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  function renderStage(sk) {
+    var stg = STAGES[sk];
+    var idx = state.qIdx[sk] || 0;
+    var q = stg.qs[idx];
+    var u = getU(q.id);
+    var order = state.shuf[q.id] || q.opts.map(function(o) { return o.id; });
+    var fb = (state.lastFb && state.lastFb.qid === q.id) ? state.lastFb : null;
+    var animCls = fb ? (fb.ok ? 'anim-bounce' : 'anim-shake') : '';
+    var mood = u.ok ? 'happy' : (sk === 's4' ? 'surprised' : 'think');
+    var nextMap = { s1: 's2', s2: 's3', s3: 's4', s4: 's5' };
+    var nextLabel = {
+      s1: '前往關卡 2：毛利率法 ➔',
+      s2: '前往關卡 3：傳統零售價法 ➔',
+      s3: '前往關卡 4：8/15 火場理賠 ➔',
+      s4: '前往關卡 5：董事會結算廳 🏆'
+    };
+
+    var scenHtml = '';
+    if (stg.scenario) {
+      scenHtml = '<div class="scenario-box ' + (stg.scenario.fire ? 'scenario-fire' : '') + '">' +
+        '<strong style="font-size:14.5px;">' + escHtml(stg.scenario.title) + '</strong>' +
+        '<div class="data-grid">' +
+          stg.scenario.items.map(function(it) { return '<div class="data-chip">' + escHtml(it) + '</div>'; }).join('') +
+        '</div>' +
+      '</div>';
+    }
+
+    var fireLedgerHtml = (sk === 's4') ? renderFireLedger() : '';
+
+    return '' +
+      '<div class="mascot-bar">' +
+        '<div class="mascot-left">' +
+          mascotSVG(mood, 48) +
+          '<div><strong>' + escHtml(stg.full) + '</strong>' +
+          '<div style="font-size:12.5px;color:var(--slate);font-weight:700;">本關得分：' + stageScore(sk) + ' / ' + stg.max + ' 分（首次答對 ' + stg.firstPts + ' 分，重試答對 ' + stg.retryPts + ' 分）</div></div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-sm btn-yellow" data-action="go-view" data-view="map">🗺️ 回地圖</button>' +
+      '</div>' +
+      scenHtml +
+      fireLedgerHtml +
+      '<div class="card q-box ' + animCls + '">' +
+        (u.ok ? '<div class="stamp-badge">APPROVED 核定通過</div>' : '') +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">' +
+          '<span class="badge badge-blue">題號 ' + q.id + '（第 ' + (idx + 1) + ' / ' + stg.qs.length + ' 題）</span>' +
+          (u.ok ? '<span class="badge badge-teal">✅ 已獲 +' + u.pts + ' 分</span>' : '') +
+        '</div>' +
+        '<h2 style="font-size:17px;font-weight:900;margin-bottom:12px;">' + escHtml(q.q) + '</h2>' +
+        '<div>' +
+          order.map(function(oid, i) {
+            var opt = q.opts.find(function(o) { return o.id === oid; });
+            var lbl = ['A', 'B', 'C', 'D'][i];
+            var cls = '';
+            if (u.ok && oid === q.ok) cls = 'opt-ok';
+            else if (fb && !fb.ok && fb.pick === oid) cls = 'opt-err';
+            return '<button type="button" class="opt-btn ' + cls + '" ' + (u.ok ? 'disabled' : '') + ' data-action="answer" data-stage="' + sk + '" data-qid="' + q.id + '" data-pick="' + oid + '">' +
+              '<span class="badge" style="flex-shrink:0;">' + lbl + '</span><span>' + escHtml(opt.t) + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        ((u.ok || fb) ? '<div class="card" style="margin-top:12px;background:' + (u.ok ? 'var(--teal-bg)' : 'var(--coral-bg)') + ';">' +
+          '<strong style="color:' + (u.ok ? '#0F766E' : '#BE123C') + ';">' +
+            (u.ok ? '🎉 核定通過！本題獲得 +' + u.pts + ' 分' : '⚠️ 答案有誤，請參考情境數字與公式圖鑑再試一次！') +
+          '</strong>' +
+          '<p style="font-size:13.5px;font-weight:700;margin-top:4px;">👨‍🏫 教授解析：' +
+            escHtml(u.ok ? q.exp : '請重新核對情境資料卡中的金額與計算步驟（可點右上角「📘 公式圖鑑」查詢）。') +
+          '</p>' +
+        '</div>' : '') +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px;">' +
+          '<button type="button" class="btn btn-sm" ' + (idx === 0 ? 'disabled' : '') + ' data-action="jump-q" data-stage="' + sk + '" data-idx="' + (idx - 1) + '">◀ 上一題</button>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+            stg.qs.map(function(xq, i) {
+              var bCls = i === idx ? 'btn-yellow' : (getU(xq.id).ok ? 'btn-teal' : '');
+              return '<button type="button" class="btn btn-sm ' + bCls + '" data-action="jump-q" data-stage="' + sk + '" data-idx="' + i + '">' + (i + 1) + '</button>';
+            }).join('') +
+          '</div>' +
+          (idx < stg.qs.length - 1
+            ? '<button type="button" class="btn btn-sm btn-blue" data-action="jump-q" data-stage="' + sk + '" data-idx="' + (idx + 1) + '">下一題 ▶</button>'
+            : '<button type="button" class="btn btn-sm btn-orange" data-action="go-view" data-view="' + nextMap[sk] + '">' + nextLabel[sk] + '</button>') +
+        '</div>' +
+      '</div>';
+  }
+
+  function handleAnswer(sk, qid, pickId) {
+    var stg = STAGES[sk];
+    var q = stg.qs.find(function(x) { return x.id === qid; });
+    var u = getU(qid);
+    if (!q || u.ok) return;
+    var chosenObj = q.opts.find(function(o) { return o.id === pickId; });
+    var chosenText = chosenObj ? chosenObj.t : '';
+    var ok = (pickId === q.ok);
+    if (ok) {
+      var isF = !u.att;
+      u.att = true;
+      u.ok = true;
+      u.first = isF;
+      u.pts = isF ? stg.firstPts : stg.retryPts;
+      state.lastFb = { qid: qid, ok: true, pick: pickId };
+      state.logs.push({ t: fmtSec(state.sec), stage: stg.name, qid: qid, pick: chosenText, first: isF ? '是' : '否', res: '正確(+' + u.pts + '分)' });
+      checkAllDone();
+      showToast('✅ 核定通過！獲得 +' + u.pts + ' 分！');
+    } else {
+      u.att = true;
+      u.errCnt = (u.errCnt || 0) + 1;
+      state.errors++;
+      state.lastFb = { qid: qid, ok: false, pick: pickId };
+      state.logs.push({ t: fmtSec(state.sec), stage: stg.name, qid: qid, pick: chosenText, first: '否', res: '錯誤' });
+      showToast('❌ 答案不正確，請再核對一次！');
+    }
+    saveState();
+    render();
+  }
+
+  /* ================= 10. 關卡 5：董事會結算廳與雙軌制 CSV 匯出 ================= */
+  function buildCSV() {
+    var q = function(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var doneT = state.doneAt || new Date().toLocaleString('zh-TW', { hour12: false });
+    var decSummary = state.logs.map(function(l) { return '[' + l.qid + ':' + l.res + ']'; }).join(' ; ');
+    var rows = [];
+    rows.push(['遊戲名稱','學號','姓名','班級','總分','首次答對率(%)','總錯誤次數','完成秒數','完成時間','關卡1得分','關卡2得分','關卡3得分','關卡4得分','逐題決策紀錄'].map(q).join(','));
+    rows.push([
+      '存貨神算王：財報估計與保險理賠模擬戰',
+      state.user.id || 'GUEST', state.user.name || '訪客學員', state.user.cls || '未填班級',
+      totalScore(), firstAcc() + '%', state.errors, state.sec, doneT,
+      stageScore('s1'), stageScore('s2'), stageScore('s3'), stageScore('s4'), decSummary
+    ].map(q).join(','));
+    return rows.join('\r\n');
+  }
+
+  function renderS5() {
+    var pts = totalScore();
+    var acc = firstAcc();
+    var rank = pts >= 90 ? '🏅 傳奇存貨神算王' : (pts >= 75 ? '🥈 資深會計顧問' : (pts >= 60 ? '🥉 合格財務專員' : '📘 見習估價師（建議複習公式圖鑑）'));
+    var csv = buildCSV();
+
+    var allQRows = [];
+    ['s1', 's2', 's3', 's4'].forEach(function(sk) {
+      STAGES[sk].qs.forEach(function(q) {
+        var u = getU(q.id);
+        allQRows.push(
+          '<tr>' +
+            '<td><strong>' + q.id + '</strong></td>' +
+            '<td>' + escHtml(STAGES[sk].name) + '</td>' +
+            '<td>' + (u.ok ? (u.first ? '✅ 是' : '🔁 重試') : '⏳ 未完成') + '</td>' +
+            '<td>' + (u.errCnt || 0) + ' 次</td>' +
+            '<td><strong>' + (u.pts || 0) + ' 分</strong></td>' +
+          '</tr>'
+        );
+      });
+    });
+
+    return '' +
+      '<div class="card" style="text-align:center;background:linear-gradient(135deg,#FFFDF5,#E0ECFF);margin-bottom:14px;">' +
+        '<span class="badge badge-blue">《存貨神算王》中級會計學 100 分評量成績單</span>' +
+        '<h2 style="font-size:28px;font-weight:900;margin:6px 0;color:#7C3AED;">總分：' + pts + ' / 100 分</h2>' +
+        '<div style="font-size:15px;font-weight:900;margin-bottom:6px;">' + rank + '</div>' +
+        '<div style="font-size:13.5px;font-weight:700;margin-bottom:12px;">學員：' + escHtml(state.user.name || '未報到') + '（' + escHtml(state.user.id || '無學號') + '）｜班級：' + escHtml(state.user.cls || '未填') + '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px;">' +
+          '<span class="pill" style="background:var(--teal-bg);">🎯 首次答對率：' + acc + '%</span>' +
+          '<span class="pill" style="background:var(--coral-bg);">⚠️ 總錯誤次數：' + state.errors + '</span>' +
+          '<span class="pill" style="background:var(--blue-bg);">⏱️ 作答耗時：' + fmtSec(state.sec) + '</span>' +
+          '<span class="pill">✅ 完成題數：' + totalSolved() + '/19</span>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">' +
+          '<button type="button" class="btn btn-teal" data-action="copy-csv">📋 一鍵複製 CSV 成績 (推薦協作平台使用)</button>' +
+          '<button type="button" class="btn btn-blue" data-action="download-csv">📥 下載 CSV 檔案 (Excel)</button>' +
+          '<button type="button" class="btn btn-yellow" data-action="open-dash">📊 檢視情境掌握度儀表板</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card" style="margin-bottom:14px;">' +
+        '<strong style="font-size:15px;">📄 完整 UTF-8 CSV 成績資料（點擊可直接全選複製）</strong>' +
+        '<textarea id="csv-area" class="csv-box" rows="4" readonly>' + escHtml(csv) + '</textarea>' +
+      '</div>' +
+      '<div class="card">' +
+        '<strong style="font-size:15px;display:block;margin-bottom:8px;">📝 19 題評量決策與得分明細</strong>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>題號</th><th>所屬關卡</th><th>首次答對</th><th>錯誤次數</th><th>實得分數</th></tr></thead><tbody>' +
+          allQRows.join('') +
+        '</tbody></table></div>' +
+      '</div>';
+  }
+
+  function copyCSV() {
+    var txt = buildCSV();
+    var ta = document.getElementById('csv-area');
+    var fallbackCopy = function() {
+      try {
+        if (ta) {
+          ta.focus();
+          ta.select();
+          if (document.execCommand('copy')) {
+            showToast('✅ 已複製完整 CSV 成績至剪貼簿！');
+            return;
+          }
+        }
+      } catch (e) {}
+      showToast('⚠️ 請點擊下方文字框手動全選複製！');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function() {
+        showToast('✅ 已複製完整 CSV 成績至剪貼簿！');
+      }).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function downloadCSV() {
+    try {
+      var blob = new Blob(['\uFEFF' + buildCSV()], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '存貨神算王成績_' + (state.user.id || 'GUEST') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      showToast('✅ 已觸發 CSV 檔案下載（若遭沙盒攔截請改按一鍵複製）');
+    } catch (e) {
+      showToast('⚠️ 沙盒環境不允許檔案下載，請改用「一鍵複製 CSV」按鈕！');
+    }
+  }
+
+  /* ================= 11. 統一事件委派 (零 inline onclick) ================= */
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+    if (target && target.id === 'csv-area') {
+      target.select();
+      return;
+    }
+    var backdrop = target.closest ? target.closest('[data-backdrop]') : null;
+    if (backdrop && target === backdrop) {
+      closeModal(backdrop.getAttribute('data-backdrop'));
+      return;
+    }
+    var el = target.closest ? target.closest('[data-action]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-action');
+
+    if (act === 'go-view') {
+      goView(el.getAttribute('data-view'));
+    } else if (act === 'travel') {
+      travelTo(parseInt(el.getAttribute('data-idx'), 10), el.getAttribute('data-view'));
+    } else if (act === 'open-login') {
+      e.stopPropagation();
+      openLogin();
+    } else if (act === 'fill-test') {
+      document.getElementById('in-sid').value = 'B11204008';
+      document.getElementById('in-name').value = '測試學員';
+      document.getElementById('in-cls').value = '中級會計甲班';
+    } else if (act === 'save-login') {
+      state.user = {
+        id: document.getElementById('in-sid').value.trim() || 'GUEST',
+        name: document.getElementById('in-name').value.trim() || '訪客學員',
+        cls: document.getElementById('in-cls').value.trim() || '未填班級',
+        ok: true
+      };
+      closeModal('modal-login');
+      saveState();
+      updateHUD();
+      showToast('歡迎 ' + state.user.name + '！開始挑戰《存貨神算王》！');
+    } else if (act === 'open-dash') {
+      openDash();
+    } else if (act === 'open-atlas') {
+      openModal('modal-atlas');
+      renderAtlas();
+    } else if (act === 'atlas-cat') {
+      atlasCat = el.getAttribute('data-cat');
+      renderAtlas();
+    } else if (act === 'close-modal') {
+      closeModal(el.getAttribute('data-modal'));
+    } else if (act === 'show-reset') {
+      document.getElementById('confirm-reset').classList.add('show');
+    } else if (act === 'hide-reset') {
+      document.getElementById('confirm-reset').classList.remove('show');
+    } else if (act === 'do-reset') {
+      safeStore.del(STORE_KEY);
+      state = makeFreshState();
+      document.getElementById('confirm-reset').classList.remove('show');
+      render();
+      openLogin();
+      showToast('已清除進度並重新洗牌選項！');
+    } else if (act === 'answer') {
+      handleAnswer(el.getAttribute('data-stage'), el.getAttribute('data-qid'), el.getAttribute('data-pick'));
+    } else if (act === 'jump-q') {
+      state.qIdx[el.getAttribute('data-stage')] = parseInt(el.getAttribute('data-idx'), 10);
+      state.lastFb = null;
+      saveState();
+      render();
+    } else if (act === 'copy-csv') {
+      copyCSV();
+    } else if (act === 'download-csv') {
+      downloadCSV();
+    }
+  });
+
+  /* ================= 12. 啟動與計時器 ================= */
+  document.addEventListener('DOMContentLoaded', function() {
+    try {
+      loadState();
+      render();
+      if (!state.user.ok) openLogin();
+      setInterval(function() {
+        if (state.user.ok && totalSolved() < TOTAL_QS) {
+          state.sec++;
+          var tEl = document.getElementById('hud-time');
+          if (tEl) tEl.textContent = fmtSec(state.sec);
+          if (state.sec % 5 === 0) saveState();
+        }
+      }, 1000);
+    } catch (err) {
+      var app = document.getElementById('app');
+      if (app) {
+        app.innerHTML = '<div class="card"><strong>系統初始化異常</strong><p>請重新整理頁面再試。</p></div>';
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
